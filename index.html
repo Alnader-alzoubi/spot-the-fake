@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Can you spot the fake?</title>
+<style>
+:root{
+  --bg:#ffffff;--fg:#14305a;--muted:#55657f;--card:#f3f5f9;--line:#d5dbe6;
+  --accent:#e8742a;--accent-fg:#ffffff;--good:#1f7a4d;--bad:#c0392b;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f2547;--fg:#ffffff;--muted:#b6c2d9;--card:#1a3560;--line:#2c4a7c;
+    --good:#4cc38a;--bad:#ff7b6b;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f2547;--fg:#ffffff;--muted:#b6c2d9;--card:#1a3560;--line:#2c4a7c;
+  --good:#4cc38a;--bad:#ff7b6b;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  line-height:1.45;-webkit-text-size-adjust:100%;
+}
+.wrap{max-width:560px;margin:0 auto;padding:24px 20px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.95rem;margin-bottom:18px}
+.badge{color:var(--accent);font-weight:700}
+h1{font-size:2.1rem;line-height:1.15;margin:12px 0 10px}
+h2{font-size:1.5rem;margin:0 0 10px}
+p{margin:0 0 14px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 20px;margin-bottom:18px}
+.headline{font-size:1.45rem;font-weight:700;line-height:1.3;margin:0}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+button{
+  font:inherit;font-weight:700;font-size:1.15rem;cursor:pointer;
+  border-radius:14px;padding:16px 10px;border:2px solid var(--accent);
+  background:transparent;color:var(--fg);
+}
+button:active{transform:scale(.98)}
+button.primary{background:var(--accent);color:var(--accent-fg);width:100%}
+button:disabled{cursor:default;opacity:.55}
+button.picked{opacity:1;background:var(--accent);color:var(--accent-fg)}
+.result{border-left:6px solid var(--line);padding:4px 0 4px 14px;margin-bottom:18px}
+.result.good{border-color:var(--good)}
+.result.bad{border-color:var(--bad)}
+.verdict{font-weight:800;font-size:1.2rem;margin-bottom:6px}
+.good .verdict{color:var(--good)}
+.bad .verdict{color:var(--bad)}
+.dots{display:flex;gap:6px}
+.dot{width:26px;height:6px;border-radius:3px;background:var(--line)}
+.dot.on{background:var(--accent)}
+.score{font-size:3rem;font-weight:800;color:var(--accent);margin:4px 0 8px}
+ol{padding-left:1.2rem;margin:0 0 16px}
+li{margin-bottom:8px}
+.pause{font-weight:800;font-size:1.2rem;margin:6px 0 20px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+const Q = [
+  {
+    h: "Bananas are berries, but strawberries aren’t",
+    real: true,
+    why: "Botanically, a banana is a berry. A strawberry isn’t, because its seeds sit on the outside. It sounds wrong, but it’s true."
+  },
+  {
+    h: "Goldfish only have a 3-second memory",
+    real: false,
+    why: "Experiments show goldfish can learn tasks and remember them for months. This myth feels true because everyone repeats it."
+  },
+  {
+    h: "The Great Wall of China is visible from space with the naked eye",
+    real: false,
+    why: "Astronauts report it is very hard to spot with the naked eye. It’s long, but it’s narrow and blends into the land."
+  }
+];
+
+let i = -1, score = 0, picked = null;
+const app = document.getElementById("app");
+
+function dots() {
+  return '<div class="dots">' + Q.map((_, k) => '<span class="dot' + (k <= i ? ' on' : '') + '"></span>').join("") + '</div>';
+}
+
+function intro() {
+  app.innerHTML =
+    '<div class="top"><span class="badge">Your turn</span></div>' +
+    '<h1>Can you spot the fake?</h1>' +
+    '<p class="muted">3 headlines. Tap real or fake.</p>' +
+    '<button class="primary" id="start">Start</button>';
+  document.getElementById("start").onclick = () => { i = 0; score = 0; question(); };
+}
+
+function question() {
+  picked = null;
+  const q = Q[i];
+  app.innerHTML =
+    '<div class="top"><span class="badge">Headline ' + (i + 1) + ' of ' + Q.length + '</span>' + dots() + '</div>' +
+    '<div class="card"><p class="headline">' + q.h + '</p></div>' +
+    '<h2>Real or fake?</h2>' +
+    '<div class="btns"><button id="real">Real</button><button id="fake">Fake</button></div>' +
+    '<div id="out"></div>';
+  document.getElementById("real").onclick = () => answer(true);
+  document.getElementById("fake").onclick = () => answer(false);
+}
+
+function answer(choice) {
+  if (picked !== null) return;
+  picked = choice;
+  const q = Q[i], ok = choice === q.real;
+  if (ok) score++;
+  const rb = document.getElementById("real"), fb = document.getElementById("fake");
+  rb.disabled = fb.disabled = true;
+  (choice ? rb : fb).classList.add("picked");
+  const last = i === Q.length - 1;
+  document.getElementById("out").innerHTML =
+    '<div class="result ' + (ok ? "good" : "bad") + '">' +
+      '<div class="verdict">' + (ok ? "You got it" : "You were fooled") + ' — it’s ' + (q.real ? "real" : "fake") + '</div>' +
+      '<p>' + q.why + '</p>' +
+    '</div>' +
+    '<button class="primary" id="next">' + (last ? "See my score" : "Next headline") + '</button>';
+  document.getElementById("next").onclick = () => { if (last) finish(); else { i++; question(); } };
+}
+
+function finish() {
+  const msg = score === 3
+    ? "Sharp eyes. But even smart people get fooled, so keep checking."
+    : score === 2
+    ? "Not bad. One slipped through, and that’s how it usually happens."
+    : "You’re in good company. This is exactly how myths spread.";
+  app.innerHTML =
+    '<div class="top"><span class="badge">Done</span>' + dots().replace(/dot/g, "dot on") + '</div>' +
+    '<h1>You got</h1>' +
+    '<div class="score">' + score + ' of ' + Q.length + '</div>' +
+    '<p>' + msg + '</p>' +
+    '<div class="card"><h2>3 quick checks</h2>' +
+      '<ol><li>Who is the source?</li><li>Is it a feeling or a fact?</li><li>Can I find it elsewhere?</li></ol>' +
+    '</div>' +
+    '<div class="pause">Pause before you share.</div>' +
+    '<button class="primary" id="again">Play again</button>';
+  document.getElementById("again").onclick = () => { i = 0; score = 0; question(); };
+}
+
+intro();
+</script>
+</body>
+</html>
